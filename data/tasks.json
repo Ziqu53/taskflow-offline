@@ -1,0 +1,37 @@
+[
+  {
+    "id": "4a77e8c1-6f5e-4c1e-9cb2-0d7edbfd2a01",
+    "title": "Проверить показания датчиков на складе №3",
+    "priority": "high",
+    "done": false,
+    "updatedAt": "2026-12-16T16:40:00.000Z"
+  },
+  {
+    "id": "7cea1934-5f29-454c-94a2-54e79da9cb47",
+    "title": "Срочно: проверить ворота на складе №3",
+    "priority": "high",
+    "done": false,
+    "updatedAt": "2026-12-16T17:36:20.183Z"
+  },
+  {
+    "id": "4b81e9a5-91d7-495a-ba36-75432bd1f546",
+    "title": "Заказать пропуск для курьера",
+    "priority": "medium",
+    "done": true,
+    "updatedAt": "2026-12-16T17:36:20.757Z"
+  },
+  {
+    "id": "eff58a32-f85b-4442-948e-931a61bc618e",
+    "title": "Согласовать срочную отгрузку клиенту «Вектор»",
+    "priority": "high",
+    "done": false,
+    "updatedAt": "2026-12-16T17:36:55.058Z"
+  },
+  {
+    "id": "fafbde12-b761-44c1-9060-c37c146cfa87",
+    "title": "Перезвонить водителю по маршруту №7",
+    "priority": "medium",
+    "done": true,
+    "updatedAt": "2026-12-16T17:36:55.286Z"
+  }
+]

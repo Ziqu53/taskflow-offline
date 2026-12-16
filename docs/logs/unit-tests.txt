@@ -1,0 +1,20 @@
+﻿
+> taskflow-offline-first-tracker@1.0.0 test
+> node --test tests/server.test.js
+
+[api] POST /api/tasks 8c26164a-95b8-4fe3-8248-10b4ec644f5a → 201 created
+[idempotency] POST /api/tasks 8c26164a-95b8-4fe3-8248-10b4ec644f5a → 200 existing (дубль не создан)
+[api] PATCH /api/tasks/8c26164a-95b8-4fe3-8248-10b4ec644f5a → 200 updated
+[api] DELETE /api/tasks/8c26164a-95b8-4fe3-8248-10b4ec644f5a → 204 deleted
+[api] DELETE /api/tasks/8c26164a-95b8-4fe3-8248-10b4ec644f5a → 204 already absent
+✔ REST CRUD + идемпотентные POST/DELETE + сохранение в data/tasks.json (265.9681ms)
+✔ валидация API: пустой id/title, неверный priority → 400; ошибки не сохраняются (64.2175ms)
+✔ клиентские модули: имя БД, версия 1, tasks/outbox и публичный API; SW не кэширует /api (3.1042ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 858.5042

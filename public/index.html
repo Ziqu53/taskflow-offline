@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#18213a">
+  <meta name="description" content="TaskFlow — offline-first трекер заявок с IndexedDB и очередью синхронизации Outbox.">
+  <title>TaskFlow — заявки, которые не теряются</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='17' fill='%2318213a'/%3E%3Cpath d='M16 35l10 10 22-26' fill='none' stroke='%23ff7a59' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div class="page-glow" aria-hidden="true"></div>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="/" aria-label="TaskFlow — на главную">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 44 44"><rect width="44" height="44" rx="13" fill="#ff7a59"/><path d="M11 23l8 8 15-18" fill="none" stroke="#18213a" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="brand-copy"><strong>TaskFlow<span>.</span></strong><small>OFFLINE-FIRST TRACKER</small></span>
+      </a>
+      <div class="topbar-tools">
+        <span id="swStatus" class="sw-chip" title="Статус Service Worker"><i></i><span>SW запускается…</span></span>
+        <span id="networkStatus" class="network-chip online" role="status" aria-live="polite"><i></i><span id="networkLabel">Онлайн</span></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero" aria-labelledby="heroTitle">
+      <div class="hero-copy">
+        <span class="eyebrow">LOCAL-FIRST <b>●</b> INDEXEDDB <b>●</b> OUTBOX</span>
+        <h1 id="heroTitle">Заявки, которые<br><em>не теряются.</em></h1>
+        <p>Создавайте, отмечайте и закрывайте задачи даже без сети. Интерфейс отвечает мгновенно: IndexedDB хранит данные, Outbox — доставит изменения на сервер.</p>
+      </div>
+      <div class="control-card">
+        <span class="control-kicker">ЦЕНТР СИНХРОНИЗАЦИИ</span>
+        <div class="queue-line"><span class="queue-orb"><i></i></span><div><span class="queue-caption">В очереди на отправку: <strong id="queueCount">0</strong></span><small id="queueSubtext">Все изменения на сервере</small></div></div>
+        <div class="queue-track" aria-hidden="true"><div id="queueBar" class="queue-bar"></div></div>
+        <button id="syncNowBtn" class="sync-btn" type="button"><span class="sync-btn-icon" aria-hidden="true">⟳</span><span id="syncButtonLabel">Синхронизировать сейчас</span></button>
+        <p id="syncHint" class="sync-hint">Очередь отправляется автоматически при появлении сети.</p>
+      </div>
+    </section>
+
+    <section class="summary-strip" aria-label="Сводка по заявкам">
+      <article class="summary-card"><span class="summary-icon all">≡</span><div><small>ВСЕГО ЗАЯВОК</small><strong id="statTotal">0</strong></div><span class="summary-note">в локальной базе</span></article>
+      <article class="summary-card"><span class="summary-icon work">◷</span><div><small>В РАБОТЕ</small><strong id="statActive">0</strong></div><span class="summary-note">ещё не выполнены</span></article>
+      <article class="summary-card"><span class="summary-icon done">✓</span><div><small>ВЫПОЛНЕНО</small><strong id="statDone">0</strong></div><span class="summary-note">готово к закрытию</span></article>
+      <article class="summary-card priority"><span class="summary-icon wait">↻</span><div><small>ОЖИДАЮТ ОТПРАВКИ</small><strong id="statPending">0</strong></div><span class="summary-note">syncStatus = pending</span></article>
+    </section>
+
+    <div class="workspace">
+      <section class="board" aria-labelledby="boardTitle">
+        <div class="board-head"><div><span class="kicker">ЛОКАЛЬНАЯ ЛЕНТА ЗАЯВОК</span><h2 id="boardTitle">Что нужно сделать</h2></div><span class="board-total"><strong id="boardTotal">0</strong> записей</span></div>
+        <form id="taskForm" class="composer" autocomplete="off">
+          <span class="composer-plus" aria-hidden="true">+</span>
+          <input id="taskTitle" name="title" type="text" maxlength="140" required placeholder="Новая заявка: что нужно сделать?" aria-label="Название заявки">
+          <select id="taskPriority" name="priority" aria-label="Приоритет заявки">
+            <option value="high">Высокий</option>
+            <option value="medium" selected>Средний</option>
+            <option value="low">Низкий</option>
+          </select>
+          <button id="addTaskBtn" class="add-btn" type="submit">Добавить заявку</button>
+        </form>
+        <div id="taskList" class="task-list" aria-live="polite"><div class="loading-card">Читаем локальную базу IndexedDB…</div></div>
+      </section>
+
+      <aside class="side-panel">
+        <section class="sync-panel" aria-labelledby="logTitle">
+          <div class="sync-head"><div><span class="kicker light">OUTBOX ENGINE</span><h2 id="logTitle">Журнал синхронизации</h2></div><span class="live-badge"><i></i>LIVE</span></div>
+          <ol id="syncLog" class="sync-log" aria-live="polite"></ol>
+        </section>
+        <section class="storage-card" aria-label="Локальное хранилище">
+          <div class="storage-head"><span class="storage-glyph" aria-hidden="true">▤</span><div><small>ЛОКАЛЬНОЕ ХРАНИЛИЩЕ</small><h3>IndexedDB <code>offline-tracker-db</code></h3></div></div>
+          <div class="storage-rows">
+            <div><span>Object Store <code>tasks</code></span><strong id="dbTasksCount">0</strong><small>записей</small></div>
+            <div><span>Object Store <code>outbox</code></span><strong id="dbOutboxCount">0</strong><small>операций</small></div>
+          </div>
+          <p>Cache Storage хранит только App Shell. Изменяемые задачи и очередь операций не зависят от сети.</p>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="footer"><div class="container footer-inner"><span><b>TaskFlow.</b> Local-first, не cloud-first.</span><span>IndexedDB · Outbox FIFO · идемпотентный REST API</span></div></footer>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,40 @@
+LOADED http://localhost:3000 SW http://localhost:3000/sw.js
+INITIAL_UI {"tasks":3,"queue":"0","pending":0,"network":"Онлайн","sw":"SW активен · scope /"}
+IDB_INITIAL tasks=3 all synced, outbox=[]
+CACHE_STORAGE keys ["taskflow-shell-v1"] shell ["/","/app.js","/db.js","/index.html","/styles.css","/sync.js"]
+OFFLINE set: status=Офлайн
+OFFLINE_AFTER_ACTIONS UI queue 4 pending tasks 2 total tasks 4
+OFFLINE_TASKS Проверить показания датчиков на складе №3 | done=false | synced
+  Обновить контакты дежурного логиста | done=true | synced
+  Заказать пропуск для курьера | done=true | pending
+  Срочно: проверить ворота на складе №3 | done=false | pending
+OFFLINE_OUTBOX opId=1 CREATE 7cea1934-5f29-454c-94a2-54e79da9cb47 retries=0 lastAttemptAt=null
+  opId=2 CREATE 4b81e9a5-91d7-495a-ba36-75432bd1f546 retries=0 lastAttemptAt=null
+  opId=3 UPDATE 4b81e9a5-91d7-495a-ba36-75432bd1f546 retries=0 lastAttemptAt=null
+  opId=4 DELETE 4a77e8c1-6f5e-4c1e-9cb2-0d7edbfd2a02 retries=0 lastAttemptAt=null
+OFFLINE_LOG   Офлайн: DELETE «Подтвердить доставку партии для фил…» добавлена в очередь Outbox → 4 операций.
+  Офлайн: UPDATE «Заказать пропуск для курьера» → выполнено — pending, очередь 3.
+  Офлайн: CREATE «Заказать пропуск для курьера» добавлена в очередь Outbox → 2 операций.
+  Офлайн: CREATE «Срочно: проверить ворота на складе …» добавлена в очередь Outbox → 1 операций.
+  Офлайн-режим: изменения сохраняются в IndexedDB и добавляются в очередь Outbox.
+  Сервер отдал 3 заявок. Синхронизированные обновлены, локальные pending сохранены.
+  IndexedDB открыта: 0 заявок в tasks, 0 операций в outbox.
+SERVER_DURING_OFFLINE unchanged: 3 seed tasks (no local writes leaked/required network)
+AFTER_OFFLINE_F5 UI {"tasks":4,"pending":2,"queue":"4","network":"Офлайн","sw":"SW активен · scope /"}
+AFTER_F5 IndexedDB intact: tasks=4, outbox=4 FIFO, pending statuses and done checkbox preserved; retries first op=0 (startup fetch failed offline increments retry)
+ONLINE_AFTER_RECONNECT UI queue 0 pending 0 tasks 4 network Онлайн
+ONLINE_TASKS Проверить показания датчиков на складе №3 | done=false | synced
+  Обновить контакты дежурного логиста | done=true | synced
+  Заказать пропуск для курьера | done=true | synced
+  Срочно: проверить ворота на складе №3 | done=false | synced
+SYNC_DONE_LOGS Сеть восстановлена: отправлено 4 операций, ошибок 0. Очередь пуста.
+SERVER_JSON_AFTER_SYNC 4a77e8c1… | Проверить показания датчиков на складе №3 | priority=high | done=false
+  4a77e8c1… | Обновить контакты дежурного логиста | priority=low | done=true
+  7cea1934… | Срочно: проверить ворота на складе №3 | priority=high | done=false
+  4b81e9a5… | Заказать пропуск для курьера | priority=medium | done=true
+SERVER_FILE_OK data/tasks.json: 4 unique tasks, high/medium, B done=true, old deleted
+IDEMPOTENCY_DUPLICATE_POST statuses 201 200 same id returned true
+IDEMPOTENCY_OK file contains 1 record for duplicate id; total 5
+IDEMPOTENCY_DELETE statuses 204 204 cleanup done, final server tasks=4
+PAGEERRORS 0 CONSOLE_ERRORS 0 
+ALL_OFFLINE_TRACKER_E2E_PASSED
