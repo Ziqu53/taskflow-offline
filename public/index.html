@@ -1,87 +1,141 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#18213a">
-  <meta name="description" content="TaskFlow — offline-first трекер заявок с IndexedDB и очередью синхронизации Outbox.">
-  <title>TaskFlow — заявки, которые не теряются</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='17' fill='%2318213a'/%3E%3Cpath d='M16 35l10 10 22-26' fill='none' stroke='%23ff7a59' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#3555de">
+  <meta name="description" content="TaskFlow — трекер заявок. Сохраняет изменения на устройстве и синхронизирует их при появлении сети.">
+  <title>Заявки · TaskFlow</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%233555de'/%3E%3Cpath d='m10 20 7 7 13-15' stroke='white' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
-  <div class="page-glow" aria-hidden="true"></div>
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <a class="brand" href="/" aria-label="TaskFlow — на главную">
-        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 44 44"><rect width="44" height="44" rx="13" fill="#ff7a59"/><path d="M11 23l8 8 15-18" fill="none" stroke="#18213a" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <span class="brand-copy"><strong>TaskFlow<span>.</span></strong><small>OFFLINE-FIRST TRACKER</small></span>
+  <header>
+    <div class="wrap topbar">
+      <a class="brand" href="/" aria-label="TaskFlow, главная">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12"/><path d="m10 20 7 7 13-15"/></svg>
+        TaskFlow
       </a>
-      <div class="topbar-tools">
-        <span id="swStatus" class="sw-chip" title="Статус Service Worker"><i></i><span>SW запускается…</span></span>
-        <span id="networkStatus" class="network-chip online" role="status" aria-live="polite"><i></i><span id="networkLabel">Онлайн</span></span>
-      </div>
+      <span class="date"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18"/></svg><time id="today"></time></span>
+      <span id="swStatus" title="Статус Service Worker"><i></i><span>SW запускается…</span></span>
+      <span id="networkStatus" class="online" role="status"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 8a16 16 0 0 1 20 0M5.5 12a10.5 10.5 0 0 1 13 0M9 16a5 5 0 0 1 6 0M12 20h.01"/></svg><span id="networkLabel">Онлайн</span></span>
     </div>
   </header>
 
-  <main class="container">
-    <section class="hero" aria-labelledby="heroTitle">
-      <div class="hero-copy">
-        <span class="eyebrow">LOCAL-FIRST <b>●</b> INDEXEDDB <b>●</b> OUTBOX</span>
-        <h1 id="heroTitle">Заявки, которые<br><em>не теряются.</em></h1>
-        <p>Создавайте, отмечайте и закрывайте задачи даже без сети. Интерфейс отвечает мгновенно: IndexedDB хранит данные, Outbox — доставит изменения на сервер.</p>
-      </div>
-      <div class="control-card">
-        <span class="control-kicker">ЦЕНТР СИНХРОНИЗАЦИИ</span>
-        <div class="queue-line"><span class="queue-orb"><i></i></span><div><span class="queue-caption">В очереди на отправку: <strong id="queueCount">0</strong></span><small id="queueSubtext">Все изменения на сервере</small></div></div>
-        <div class="queue-track" aria-hidden="true"><div id="queueBar" class="queue-bar"></div></div>
-        <button id="syncNowBtn" class="sync-btn" type="button"><span class="sync-btn-icon" aria-hidden="true">⟳</span><span id="syncButtonLabel">Синхронизировать сейчас</span></button>
-        <p id="syncHint" class="sync-hint">Очередь отправляется автоматически при появлении сети.</p>
-      </div>
-    </section>
+  <div class="wrap shell">
+    <aside class="filters" aria-label="Фильтры заявок">
+      <section>
+        <h2 class="caption">Состояние</h2>
+        <div class="options" id="statusFilters" role="group" aria-label="Состояние">
+          <button data-status="all" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 13 6 4h12l3 9v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 13h5l2 3h4l2-3h5"/></svg>Все заявки<span id="statTotal">0</span></button>
+          <button data-status="active" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2.8 12A9.2 9.2 0 1 1 21.2 12 9.2 9.2 0 0 1 2.8 12M12 6.7V12l3.6 2"/></svg>В работе<span id="statActive">0</span></button>
+          <button data-status="done" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2.8 12A9.2 9.2 0 1 1 21.2 12 9.2 9.2 0 0 1 2.8 12M8 12l2.7 2.8L16 9"/></svg>Выполнены<span id="statDone">0</span></button>
+          <button data-status="pending" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 18H6a4.5 4.5 0 1 1-.7-8.9A7 7 0 0 1 19 10a4 4 0 0 1-1 8h-1M12 21V11m-3 3 3-3 3 3"/></svg>Ждут отправки<span id="statPending">0</span></button>
+        </div>
+      </section>
+      <section>
+        <h2 class="caption">Приоритет</h2>
+        <div class="options" id="priorityFilters" role="group" aria-label="Приоритет">
+          <button data-priority="high" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 21V4m0 1c6-5 8 4 15-1v10c-7 5-9-4-15 1"/></svg>Высокий<span id="count-high">0</span></button>
+          <button data-priority="medium" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 21V4m0 1c6-5 8 4 15-1v10c-7 5-9-4-15 1"/></svg>Средний<span id="count-medium">0</span></button>
+          <button data-priority="low" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 21V4m0 1c6-5 8 4 15-1v10c-7 5-9-4-15 1"/></svg>Низкий<span id="count-low">0</span></button>
+        </div>
+      </section>
+      <section class="progress">
+        <div>Выполнено <strong id="percent">0%</strong></div>
+        <progress id="progressBar" aria-label="Доля выполненных заявок" value="0" max="100"></progress>
+        <p id="progressCopy"></p>
+      </section>
+    </aside>
 
-    <section class="summary-strip" aria-label="Сводка по заявкам">
-      <article class="summary-card"><span class="summary-icon all">≡</span><div><small>ВСЕГО ЗАЯВОК</small><strong id="statTotal">0</strong></div><span class="summary-note">в локальной базе</span></article>
-      <article class="summary-card"><span class="summary-icon work">◷</span><div><small>В РАБОТЕ</small><strong id="statActive">0</strong></div><span class="summary-note">ещё не выполнены</span></article>
-      <article class="summary-card"><span class="summary-icon done">✓</span><div><small>ВЫПОЛНЕНО</small><strong id="statDone">0</strong></div><span class="summary-note">готово к закрытию</span></article>
-      <article class="summary-card priority"><span class="summary-icon wait">↻</span><div><small>ОЖИДАЮТ ОТПРАВКИ</small><strong id="statPending">0</strong></div><span class="summary-note">syncStatus = pending</span></article>
-    </section>
-
-    <div class="workspace">
-      <section class="board" aria-labelledby="boardTitle">
-        <div class="board-head"><div><span class="kicker">ЛОКАЛЬНАЯ ЛЕНТА ЗАЯВОК</span><h2 id="boardTitle">Что нужно сделать</h2></div><span class="board-total"><strong id="boardTotal">0</strong> записей</span></div>
-        <form id="taskForm" class="composer" autocomplete="off">
-          <span class="composer-plus" aria-hidden="true">+</span>
-          <input id="taskTitle" name="title" type="text" maxlength="140" required placeholder="Новая заявка: что нужно сделать?" aria-label="Название заявки">
-          <select id="taskPriority" name="priority" aria-label="Приоритет заявки">
+    <main>
+      <section class="board" aria-labelledby="title">
+        <div class="board-head">
+          <h1 id="title">Заявки <span id="boardTotal">0</span></h1>
+          <button class="primary" id="openComposer" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>Новая заявка</button>
+        </div>
+        <div class="toolbar">
+          <label class="search"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10.5a7.5 7.5 0 1 1 15 0 7.5 7.5 0 1 1-15 0M16 16l5 5"/></svg><input type="search" id="search" placeholder="Поиск по названию" aria-label="Поиск по названию"></label>
+          <div class="switch" id="views" role="group" aria-label="Вид заявок">
+            <button data-view="list" aria-pressed="true" aria-label="Список"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/></svg><span>Список</span></button>
+            <button data-view="board" aria-pressed="false" aria-label="Доска"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h7v16H3zM14 4h7v16h-7z"/></svg><span>Доска</span></button>
+          </div>
+        </div>
+        <div class="compact-filters">
+          <select id="mobileStatus" aria-label="Состояние заявки">
+            <option value="all">Все заявки</option>
+            <option value="active">В работе</option>
+            <option value="done">Выполнены</option>
+            <option value="pending">Ждут отправки</option>
+          </select>
+          <select id="mobilePriority" aria-label="Фильтр приоритета">
+            <option value="all">Все приоритеты</option>
             <option value="high">Высокий</option>
-            <option value="medium" selected>Средний</option>
+            <option value="medium">Средний</option>
             <option value="low">Низкий</option>
           </select>
-          <button id="addTaskBtn" class="add-btn" type="submit">Добавить заявку</button>
-        </form>
-        <div id="taskList" class="task-list" aria-live="polite"><div class="loading-card">Читаем локальную базу IndexedDB…</div></div>
+        </div>
+        <div id="activeFilters" hidden>
+          <span id="filterSummary"></span><button id="clearFilters">Сбросить</button>
+        </div>
+        <div id="taskList" aria-live="polite">
+          <div class="empty-state">Открываем локальную базу…</div>
+        </div>
       </section>
 
-      <aside class="side-panel">
-        <section class="sync-panel" aria-labelledby="logTitle">
-          <div class="sync-head"><div><span class="kicker light">OUTBOX ENGINE</span><h2 id="logTitle">Журнал синхронизации</h2></div><span class="live-badge"><i></i>LIVE</span></div>
-          <ol id="syncLog" class="sync-log" aria-live="polite"></ol>
+      <aside class="inspector" aria-label="Синхронизация и хранение">
+        <section class="control-card">
+          <img src="/cloud.svg" alt="" width="180" height="125">
+          <h2>Синхронизация</h2>
+          <div class="queue">В очереди <strong id="queueCount">0</strong></div>
+          <p id="queueSubtext" role="status">Все изменения на сервере</p>
+          <button class="primary" id="syncNowBtn"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 5v5h-5M4 19v-5h5M4.6 8.8A8 8 0 0 1 20 10M4 14a8 8 0 0 0 15.4 1.2"/></svg><span id="syncButtonLabel">Синхронизировать сейчас</span></button>
+          <p id="syncHint"></p>
         </section>
-        <section class="storage-card" aria-label="Локальное хранилище">
-          <div class="storage-head"><span class="storage-glyph" aria-hidden="true">▤</span><div><small>ЛОКАЛЬНОЕ ХРАНИЛИЩЕ</small><h3>IndexedDB <code>offline-tracker-db</code></h3></div></div>
-          <div class="storage-rows">
-            <div><span>Object Store <code>tasks</code></span><strong id="dbTasksCount">0</strong><small>записей</small></div>
-            <div><span>Object Store <code>outbox</code></span><strong id="dbOutboxCount">0</strong><small>операций</small></div>
+
+        <section class="panel log">
+          <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5v5h5M3 10a9 9 0 1 1 .8 6M12 7v5l3 2"/></svg>Журнал синхронизации</h2>
+          <ol id="syncLog" aria-live="polite" tabindex="0" aria-label="Последние события"></ol>
+        </section>
+
+        <section class="panel storage">
+          <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6a8 3.25 0 0 1 16 0 8 3.25 0 0 1-16 0v12a8 3.25 0 0 0 16 0V6M4 12a8 3.25 0 0 0 16 0"/></svg>Локальные данные</h2>
+          <p>IndexedDB · offline-tracker-db</p>
+          <div class="stores">
+            <div><code>tasks</code><b id="dbTasksCount">0</b></div>
+            <div><code>outbox</code><b id="dbOutboxCount">0</b></div>
           </div>
-          <p>Cache Storage хранит только App Shell. Изменяемые задачи и очередь операций не зависят от сети.</p>
         </section>
       </aside>
-    </div>
-  </main>
+    </main>
+  </div>
 
-  <footer class="footer"><div class="container footer-inner"><span><b>TaskFlow.</b> Local-first, не cloud-first.</span><span>IndexedDB · Outbox FIFO · идемпотентный REST API</span></div></footer>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <dialog id="composer" aria-labelledby="composerTitle">
+    <form id="taskForm" autocomplete="off">
+      <div class="dialog-head">
+        <h2 id="composerTitle">Новая заявка</h2>
+        <button type="button" class="close" aria-label="Закрыть"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      </div>
+      <label>Название
+        <input id="taskTitle" name="title" type="text" maxlength="140" required autofocus placeholder="Что нужно сделать?">
+      </label>
+      <label>Приоритет
+        <select id="taskPriority" name="priority">
+          <option value="high">Высокий</option>
+          <option value="medium" selected>Средний</option>
+          <option value="low">Низкий</option>
+        </select>
+      </label>
+      <p class="form-note">Заявка сохранится на этом устройстве даже без сети.</p>
+      <p id="formError" role="alert"></p>
+      <div class="actions">
+        <button type="button" class="cancel">Отмена</button>
+        <button id="addTaskBtn" type="submit" class="primary">Добавить заявку</button>
+      </div>
+    </form>
+  </dialog>
+  <template id="trashIcon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3m-9 0 1 14q0 1 1 1h8q1 0 1-1l1-14m-8 4v7m4-7v7"/></svg></template>
+  <div id="toast" role="status"></div>
 </body>
 </html>

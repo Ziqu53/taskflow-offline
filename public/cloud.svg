@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="125" viewBox="0 0 180 125" fill="none">
+  <defs>
+    <linearGradient id="rim">
+      <stop stop-color="#375eea"/>
+      <stop offset=".2" stop-color="#648aff"/>
+      <stop offset=".5" stop-color="#476aff"/>
+      <stop offset=".86" stop-color="#2a44c7"/>
+      <stop offset="1" stop-color="#3555de"/>
+    </linearGradient>
+    <linearGradient id="top" x1=".1" y1="0" x2=".8" y2="1">
+      <stop stop-color="#d2e7ff"/>
+      <stop offset=".62" stop-color="#9fbaff"/>
+      <stop offset="1" stop-color="#729bff"/>
+    </linearGradient>
+    <linearGradient id="porcelain" x1=".44" y1=".15" x2=".65" y2="1">
+      <stop stop-color="white"/>
+      <stop offset=".59" stop-color="#f8fcff"/>
+      <stop offset=".9" stop-color="#d7e8ff"/>
+      <stop offset="1" stop-color="#eaf4ff"/>
+    </linearGradient>
+    <linearGradient id="depth" x1=".75" y1="0" x2=".8" y2="1">
+      <stop stop-color="#c5e0ff"/>
+      <stop offset=".58" stop-color="#86acff"/>
+      <stop offset="1" stop-color="#648aff"/>
+    </linearGradient>
+    <linearGradient id="tick" x2=".5" y2="1">
+      <stop stop-color="#688eff"/>
+      <stop offset=".78" stop-color="#3555de"/>
+    </linearGradient>
+    <radialGradient id="shadow">
+      <stop stop-color="#1539ad" stop-opacity=".6"/>
+      <stop offset="1" stop-color="#3555de" stop-opacity="0"/>
+    </radialGradient>
+    <g id="layer">
+      <path d="M37 0V13a53 17 0 0 0 106 0V0Z" fill="url(#rim)"/>
+      <ellipse cx="90" rx="53" ry="17" fill="url(#top)"/>
+      <path d="M38 3C48 22 132 22 142 3" stroke="#d4f1ff" stroke-width="1.2" stroke-linecap="round"/>
+      <circle cx="61" cy="19.5" r="2.2" fill="#9effde"/>
+      <circle cx="70" cy="21" r="2.2" fill="#d9eeff"/>
+    </g>
+    <path id="cloud" d="M57 77a21 21 0 0 1-3-41 27 27 0 0 1 53-2 17 17 0 0 1 22 12 16 16 0 0 1-3 31Z"/>
+    <path id="spark" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+  </defs>
+  <ellipse cx="92" cy="105" rx="74" ry="20" fill="url(#shadow)" opacity=".56"/>
+  <use href="#layer" y="87"/>
+  <ellipse cx="90" cy="84" rx="52" ry="17" fill="#213cab" opacity=".66"/>
+  <use href="#layer" y="68"/>
+  <ellipse cx="93" cy="72" rx="49" ry="13" fill="url(#shadow)"/>
+  <g transform="rotate(-9 92 48)">
+    <use href="#cloud" x="6" y="3" fill="url(#depth)"/>
+    <use href="#cloud" x="3" y="2" fill="url(#depth)"/>
+    <use href="#cloud" fill="url(#porcelain)" stroke="white" stroke-width="1.4"/>
+    <path d="M73 48 84 59 104 37" stroke="#b6ceff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M73 46 84 57 104 35" stroke="url(#tick)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <use href="#spark" transform="translate(30 34) scale(1.02)" fill="#648aff"/>
+  <use href="#spark" transform="translate(142 14) scale(.75)" fill="#9fbaff"/>
+  <use href="#spark" transform="translate(158 76) scale(1.2)" fill="#648aff"/>
+  <use href="#spark" transform="translate(21 78) scale(.64)" fill="#7edcc9"/>
+</svg>

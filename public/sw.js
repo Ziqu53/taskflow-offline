@@ -1,6 +1,6 @@
 /* TaskFlow Service Worker: только App Shell. API /api/* НЕ кэшируется — данные задач живут в IndexedDB. */
-const CACHE_NAME = "taskflow-shell-v1";
-const APP_SHELL = ["/", "/index.html", "/styles.css", "/db.js", "/sync.js", "/app.js"];
+const CACHE_NAME = "taskflow-shell-v2";
+const APP_SHELL = ["/", "/index.html", "/styles.css", "/db.js", "/sync.js", "/app.js", "/cloud.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {

@@ -41,76 +41,185 @@ function formatTaskTime(iso) {
   return date.toLocaleString("ru-RU", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
+const filters = { status: "all", priority: "all", view: "list" };
+
+function updateButtons(group, field) {
+  for (const button of $(group).querySelectorAll("button")) {
+    button.setAttribute("aria-pressed", String(button.dataset[field] === filters[field]));
+  }
+}
+
+function updateFilters() {
+  updateButtons("statusFilters", "status");
+  updateButtons("priorityFilters", "priority");
+  updateButtons("views", "view");
+  $("mobileStatus").value = filters.status;
+  $("mobilePriority").value = filters.priority;
+  const labels = [];
+  if (filters.status !== "all") labels.push($("mobileStatus").selectedOptions[0].textContent);
+  if (filters.priority !== "all") labels.push(PRIORITY_LABEL[filters.priority] + " приоритет");
+  if ($("search").value.trim()) labels.push("Поиск по названию");
+  $("filterSummary").textContent = labels.join(" · ");
+  $("activeFilters").hidden = !labels.length;
+}
+
+function resetFilters() {
+  $("search").value = "";
+  filters.priority = "all";
+  filters.status = "all";
+  updateFilters();
+}
+
+function bindFilters() {
+  const now = new Date();
+  $("today").dateTime = now.toISOString();
+  $("today").textContent = now.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" });
+  $("search").addEventListener("input", renderTasks);
+  $("clearFilters").addEventListener("click", () => {
+    resetFilters();
+    renderTasks();
+  });
+  for (const [select, key] of [["mobileStatus", "status"], ["mobilePriority", "priority"]]) {
+    $(select).addEventListener("change", (event) => {
+      filters[key] = event.target.value;
+      renderTasks();
+    });
+  }
+  for (const [group, key] of [["statusFilters", "status"], ["priorityFilters", "priority"], ["views", "view"]]) {
+    $(group).addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      const value = button.dataset[key];
+      filters[key] = key === "priority" && filters.priority === value ? "all" : value;
+      renderTasks();
+    });
+  }
+}
+
+function matchesTask(task, query) {
+  if (filters.status === "done" && !task.done) return false;
+  if (filters.status === "active" && task.done) return false;
+  if (filters.status === "pending" && task.syncStatus !== "pending") return false;
+  if (filters.priority !== "all" && task.priority !== filters.priority) return false;
+  return task.title.toLowerCase().includes(query);
+}
+
+function createColumn(done, count) {
+  const group = document.createElement("section");
+  group.className = done ? "column completed" : "column";
+  const head = document.createElement("h2");
+  head.textContent = done ? "Выполнены" : "В работе";
+  const badge = document.createElement("span");
+  badge.textContent = count;
+  head.append(badge);
+  group.append(head);
+  if (!count) {
+    const empty = document.createElement("p");
+    empty.textContent = "Нет заявок";
+    group.append(empty);
+  }
+  return group;
+}
+
 function renderTasks() {
   const list = $("taskList");
+  const focus = document.activeElement;
+  const focusedTask = focus.closest(".task-card")?.dataset.id;
+  const wasToggle = focus.matches(".task-toggle");
   list.replaceChildren();
+  updateFilters();
   const tasks = [...state.tasks].sort((a, b) => {
     const pendingDiff = Number(b.syncStatus === "pending") - Number(a.syncStatus === "pending");
     return pendingDiff || Date.parse(b.updatedAt) - Date.parse(a.updatedAt);
   });
   const pending = tasks.filter((task) => task.syncStatus === "pending").length;
   const done = tasks.filter((task) => task.done).length;
-  $("statTotal").textContent = String(tasks.length);
-  $("statActive").textContent = String(tasks.length - done);
-  $("statDone").textContent = String(done);
-  $("statPending").textContent = String(pending);
-  $("boardTotal").textContent = String(tasks.length);
-  $("dbTasksCount").textContent = String(tasks.length);
-  if (!tasks.length) {
+  const percent = tasks.length ? Math.round(done * 100 / tasks.length) : 0;
+  $("statTotal").textContent = tasks.length;
+  $("statActive").textContent = tasks.length - done;
+  $("statDone").textContent = done;
+  $("statPending").textContent = pending;
+  $("dbTasksCount").textContent = tasks.length;
+  $("percent").textContent = percent + "%";
+  $("progressBar").value = percent;
+  $("progressCopy").textContent = `Готово ${done} из ${tasks.length}`;
+  for (const key of Object.keys(PRIORITY_LABEL)) {
+    $("count-" + key).textContent = tasks.filter((task) => task.priority === key).length;
+  }
+  const query = $("search").value.trim().toLowerCase();
+  const visible = tasks.filter((task) => matchesTask(task, query));
+  $("boardTotal").textContent = visible.length;
+  const board = filters.view === "board" && visible.length > 0;
+  list.classList.toggle("columns", board);
+  if (!visible.length) {
     const empty = document.createElement("div");
     empty.className = "empty-state";
-    empty.textContent = "Пока нет заявок. Добавьте первую — она сохранится в IndexedDB даже без подключения к сети.";
+    empty.textContent = tasks.length ? "Заявок не найдено. Измените поиск или сбросьте фильтры." : "Заявок пока нет. Нажмите «Новая заявка», чтобы добавить первую.";
     list.appendChild(empty);
     return;
   }
-  for (const task of tasks) {
-    const pendingTask = task.syncStatus === "pending";
-    const card = document.createElement("article");
-    card.className = `task-card priority-${task.priority || "medium"} ${pendingTask ? "pending" : "synced"}${task.done ? " is-done" : ""}`;
-    card.dataset.id = task.id;
-    card.dataset.sync = task.syncStatus || "synced";
-
-    const checkWrap = document.createElement("div");
-    checkWrap.className = "task-check";
-    const toggle = document.createElement("input");
-    toggle.type = "checkbox";
-    toggle.className = "task-toggle";
-    toggle.checked = Boolean(task.done);
-    toggle.setAttribute("aria-label", `${task.done ? "Снять отметку выполнения" : "Отметить выполненной"}: ${task.title}`);
-    checkWrap.appendChild(toggle);
-
-    const main = document.createElement("div");
-    main.className = "task-main";
-    const title = document.createElement("h3");
-    title.className = "task-title";
-    title.textContent = task.title;
-    const meta = document.createElement("div");
-    meta.className = "task-meta";
-    const priority = document.createElement("span");
-    priority.className = `priority-badge ${task.priority}`;
-    priority.textContent = `${PRIORITY_LABEL[task.priority] || "Средний"} приоритет`;
-    const sync = document.createElement("span");
-    sync.className = `sync-badge ${pendingTask ? "pending" : "synced"}`;
-    sync.textContent = pendingTask ? "Ожидает отправки" : "Синхронизировано";
-    const time = document.createElement("span");
-    time.className = "task-time";
-    time.textContent = formatTaskTime(task.updatedAt);
-    time.title = task.updatedAt;
-    meta.append(priority, sync, time);
-    main.append(title, meta);
-
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "task-delete";
-    remove.dataset.action = "delete";
-    remove.setAttribute("aria-label", `Удалить заявку: ${task.title}`);
-    const cross = document.createElement("span");
-    cross.setAttribute("aria-hidden", "true");
-    cross.textContent = "×";
-    remove.append(cross, document.createTextNode("Удалить"));
-    card.append(checkWrap, main, remove);
-    list.appendChild(card);
+  const columns = [];
+  if (board) {
+    const doneCount = visible.filter((task) => task.done).length;
+    columns.push(createColumn(false, visible.length - doneCount), createColumn(true, doneCount));
+    list.append(...columns);
   }
+  for (const task of visible) {
+    const card = createCard(task);
+    const parent = board ? columns[Number(Boolean(task.done))] : list;
+    parent.append(card);
+    if (task.id === focusedTask) {
+      card.querySelector(wasToggle ? ".task-toggle" : ".task-delete").focus({ preventScroll: true });
+    }
+  }
+}
+
+function createCard(task) {
+  const pendingTask = task.syncStatus === "pending";
+  const card = document.createElement("article");
+  card.className = `task-card priority-${task.priority || "medium"} ${pendingTask ? "pending" : "synced"}${task.done ? " is-done" : ""}`;
+  card.dataset.id = task.id;
+  card.dataset.sync = task.syncStatus || "synced";
+
+  const checkWrap = document.createElement("div");
+  checkWrap.className = "task-check";
+  const toggle = document.createElement("input");
+  toggle.type = "checkbox";
+  toggle.className = "task-toggle";
+  toggle.checked = Boolean(task.done);
+  toggle.setAttribute("aria-label", `${task.done ? "Снять отметку выполнения" : "Отметить выполненной"}: ${task.title}`);
+  checkWrap.appendChild(toggle);
+
+  const main = document.createElement("div");
+  main.className = "task-main";
+  const title = document.createElement("h3");
+  title.className = "task-title";
+  title.textContent = task.title;
+  const meta = document.createElement("div");
+  meta.className = "task-meta";
+  const priority = document.createElement("span");
+  priority.className = `priority-badge ${task.priority}`;
+  priority.textContent = PRIORITY_LABEL[task.priority] || "Средний";
+  priority.title = priority.textContent + " приоритет";
+  const sync = document.createElement("span");
+  sync.className = `sync-badge ${pendingTask ? "pending" : "synced"}`;
+  sync.textContent = pendingTask ? "Ожидает отправки" : "Синхронизировано";
+  const time = document.createElement("span");
+  time.className = "task-time";
+  time.textContent = formatTaskTime(task.updatedAt);
+  time.title = task.updatedAt;
+  meta.append(priority, sync, time);
+  main.append(title, meta);
+
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "task-delete";
+  remove.dataset.action = "delete";
+  remove.setAttribute("aria-label", `Удалить заявку: ${task.title}`);
+  remove.title = "Удалить заявку";
+  remove.append($("trashIcon").content.cloneNode(true));
+  card.append(checkWrap, main, remove);
+  return card;
 }
 
 function updateSyncControls() {
@@ -118,11 +227,12 @@ function updateSyncControls() {
   button.disabled = state.syncing;
   button.classList.toggle("busy", state.syncing);
   $("syncButtonLabel").textContent = state.syncing ? "Синхронизируем…" : "Синхронизировать сейчас";
-  const queueLength = state.outbox.length;
-  if (state.syncing) $("syncHint").textContent = "Отправляем Outbox строго по FIFO. Транзакции IndexedDB уже завершены.";
-  else if (!state.online) $("syncHint").textContent = "Офлайн: операции сохранены в IndexedDB и уйдут автоматически, когда появится сеть.";
-  else if (queueLength > 0) $("syncHint").textContent = `В очереди ${queueLength} операций. Нажмите кнопку или дождитесь следующего триггера синхронизации.`;
-  else $("syncHint").textContent = "Очередь пуста. Новые действия синхронизируются автоматически.";
+  const count = state.outbox.length;
+  $("queueSubtext").textContent = count ? "Ожидают отправки" : "Все изменения на сервере";
+  if (state.syncing) $("syncHint").textContent = "Отправляем изменения по порядку.";
+  else if (!state.online) $("syncHint").textContent = "Отправка продолжится, когда появится сеть.";
+  else if (count) $("syncHint").textContent = "Изменения сохранены на этом устройстве. Повторите отправку.";
+  else $("syncHint").textContent = "Новые изменения отправляются автоматически.";
 }
 
 async function refreshQueue() {
@@ -130,7 +240,6 @@ async function refreshQueue() {
   const count = state.outbox.length;
   $("queueCount").textContent = String(count);
   $("dbOutboxCount").textContent = String(count);
-  $("queueSubtext").textContent = count ? `${count} ${count === 1 ? "операция ждёт" : "операций ждут"} отправки на сервер` : "Все изменения на сервере";
   document.querySelector(".control-card").classList.toggle("has-queue", count > 0);
   updateSyncControls();
   return count;
@@ -235,8 +344,8 @@ async function runSync(reason = "manual") {
         showToast(`Синхронизация приостановлена: ${remaining} операций ждут сеть.`);
       } else {
         appendLog(reason === "online"
-          ? `Сеть восстановлена: отправлено ${summary.sent} операций, ошибок 0. Очередь пуста.`
-          : `Синхронизация завершена: отправлено ${summary.sent} операций, ошибок 0. Очередь пуста.`, "done");
+          ? `Связь восстановлена. Отправлено операций — ${summary.sent}. Очередь пуста.`
+          : `Синхронизация завершена. Отправлено операций — ${summary.sent}.`, "done");
         showToast(`Синхронизировано операций: ${summary.sent}. Очередь пуста.`);
         await pullServerTasks({ quiet: true });
       }
@@ -273,7 +382,7 @@ async function pullServerTasks({ quiet = false } = {}) {
     await replaceAllSyncedTasks(serverTasks);
     state.tasks = await getAllTasks();
     renderTasks();
-    if (!quiet) appendLog(`Сервер отдал ${serverTasks.length} заявок. Синхронизированные обновлены, локальные pending сохранены.`, "info");
+    if (!quiet) appendLog(`Получено с сервера · ${serverTasks.length}. Локальные изменения сохранены.`, "info");
     return true;
   } catch (error) {
     if (!quiet) appendLog(`GET /api/tasks недоступен: ${error.message}. Используем локальные данные.`, "error");
@@ -289,7 +398,7 @@ async function createTask(title, priority) {
   state.tasks = await getAllTasks();
   renderTasks();
   const count = await refreshQueue();
-  appendLog(`${navigator.onLine ? "" : "Офлайн: "}CREATE «${shortTitle(task.title)}» добавлена в очередь Outbox → ${count} операций.`, navigator.onLine ? "info" : "wait");
+  appendLog(`${navigator.onLine ? "" : "Офлайн: "}CREATE «${shortTitle(task.title)}» · в очереди ${count}.`, navigator.onLine ? "info" : "wait");
   return task;
 }
 
@@ -313,30 +422,47 @@ async function deleteTask(id) {
   state.tasks = await getAllTasks();
   renderTasks();
   const count = await refreshQueue();
-  appendLog(`${navigator.onLine ? "" : "Офлайн: "}DELETE «${shortTitle(task.title)}» добавлена в очередь Outbox → ${count} операций.`, navigator.onLine ? "info" : "wait");
+  appendLog(`${navigator.onLine ? "" : "Офлайн: "}DELETE «${shortTitle(task.title)}» · в очереди ${count}.`, navigator.onLine ? "info" : "wait");
 }
 
 function bindUi() {
+  bindFilters();
+  const dialog = $("composer");
+  $("openComposer").addEventListener("click", () => {
+    $("formError").textContent = "";
+    dialog.showModal();
+  });
+  for (const button of dialog.querySelectorAll('button[type="button"]')) {
+    button.addEventListener("click", () => dialog.close());
+  }
+  $("taskTitle").addEventListener("input", (event) => event.target.setCustomValidity(""));
   $("taskForm").addEventListener("submit", async (event) => {
     event.preventDefault();
     const input = $("taskTitle");
     const title = input.value.trim();
-    if (!title) { input.reportValidity(); return; }
+    if (!title) {
+      input.setCustomValidity("Введите название заявки.");
+      input.reportValidity();
+      return;
+    }
     const button = $("addTaskBtn");
     button.disabled = true;
     let shouldSync = false;
     try {
       await createTask(title, $("taskPriority").value);
+      resetFilters();
+      renderTasks();
+      dialog.close();
       input.value = "";
       $("taskPriority").value = "medium";
       shouldSync = navigator.onLine;
       showToast(navigator.onLine ? "Заявка сохранена локально и отправляется на сервер." : "Заявка сохранена в IndexedDB. Ожидает отправки.");
     } catch (error) {
       appendLog(`Не удалось создать заявку локально: ${error.message}`, "error");
-      showToast(`Ошибка локального сохранения: ${error.message}`);
+      $("formError").textContent = `Не удалось сохранить заявку. ${error.message}`;
     } finally {
       button.disabled = false;
-      input.focus();
+      if (dialog.open) input.focus();
     }
     if (shouldSync) await runSync("action");
   });
@@ -379,7 +505,7 @@ function bindUi() {
   });
   window.addEventListener("offline", () => {
     setNetworkStatus(false);
-    appendLog("Офлайн-режим: изменения сохраняются в IndexedDB и добавляются в очередь Outbox.", "wait");
+    appendLog("Сеть недоступна. Сохраняем изменения на устройстве.", "wait");
     showToast("Сеть недоступна. TaskFlow продолжает работать локально.");
   });
 }
@@ -391,7 +517,7 @@ async function start() {
     state.tasks = await getAllTasks();
     renderTasks();
     await refreshQueue();
-    appendLog(`IndexedDB открыта: ${state.tasks.length} заявок в tasks, ${state.outbox.length} операций в outbox.`, "info");
+    appendLog(`База IndexedDB открыта. Заявок — ${state.tasks.length}, операций в очереди — ${state.outbox.length}.`, "info");
   } catch (error) {
     appendLog(`IndexedDB недоступна: ${error.message}`, "error");
     $("taskList").textContent = "Не удалось открыть локальную базу IndexedDB. Проверьте настройки браузера.";
